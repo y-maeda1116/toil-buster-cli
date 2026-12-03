@@ -1,6 +1,7 @@
 {
   "name": "toil-buster-cli",
   "version": "0.1.0",
+  "private": true,
   "description": "Toil Buster CLI - CloudWatch Logs error extraction & statistics for SREs",
   "type": "module",
   "engines": {

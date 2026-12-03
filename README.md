@@ -5,8 +5,15 @@ Toil Buster CLI (`tb`) — SRE 向け CloudWatch Logs エラー抽出・統計�
 
 ## インストール
 
+本パッケージは npm レジストリには公開していません。リポジトリを clone してビルドし、ローカルにリンクして使います（Node.js 24 以上が必要です）。
+
 ```bash
-npm install -g toil-buster-cli
+git clone https://github.com/y-maeda1116/toil-buster-cli.git
+cd toil-buster-cli
+npm ci
+npm run build
+npm link
+tb --version
 ```
 
 ## 使い方
