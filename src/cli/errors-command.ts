@@ -16,6 +16,7 @@ import { renderJson, toJsonValue } from "../render/json.js";
 import { renderMarkdown } from "../render/markdown.js";
 import { renderReport } from "../render/report.js";
 import { renderTable } from "../render/table.js";
+import { maskSnapshot } from "../llm/mask.js";
 import { VERSION } from "../version.js";
 import { buildFilterPattern } from "./filter-pattern.js";
 import { resolveTimeWindow } from "../core/time-window.js";
@@ -63,6 +64,7 @@ interface ErrorsOptions {
   count?: string;
   failOver?: string;
   ai?: boolean;
+  aiNoSample?: boolean;
   showIgnored?: boolean;
   profile?: string;
   region?: string;
@@ -131,6 +133,9 @@ async function execute(
       throw new Error(`不正なフォーマット: "${format}" (table | json | md)`);
     }
     const timeSpec = o.time ?? config.defaults.time ?? DEFAULTS.time;
+    if (o.aiNoSample === true && o.ai !== true) {
+      throw new Error("--ai-no-sample は --ai と併用してください");
+    }
     if (o.ai !== undefined && o.ai) {
       if (format === "json") {
         throw new Error("--ai は --format json と併用できません (json は機械処理用のため)");
@@ -245,7 +250,10 @@ async function execute(
         // 集計スナップショット (正規化済みパターン・件数・サンプル) を LLM へ渡して要約。
         // 送信内容は --help に明記しており、生ログそのものは送らない。
         const summarizer = deps.aiFactory?.() as AiSummarizer;
-        const snapshot = reportResults.map((r) => toJsonValue(r, top));
+        // 送信前に機密らしき文字列をマスキングし、--ai-no-sample ならサンプル行自体を除く。
+        const snapshot = reportResults.map((r) =>
+          maskSnapshot(toJsonValue(r, top), { dropSample: o.aiNoSample === true })
+        );
         io.stdout(`## AI 要約\n\n${await summarizer.summarize(snapshot)}\n`);
       }
       breached = findBreach(reportResults);
@@ -346,8 +354,9 @@ export async function runErrorsCommand(
     .option(
       "--ai",
       "集計結果 (正規化パターン・件数・サンプル) を LLM (Anthropic API) に送信して日本語要約を表示。" +
-        "ANTHROPIC_API_KEY が必要。生ログそのものは送信しない"
+        "ANTHROPIC_API_KEY が必要。生ログ全体は送信せず、サンプル行は機密情報らしき文字列をマスキングして送る"
     )
+    .option("--ai-no-sample", "--ai でサンプル行 (生ログ1行) を送信しない")
     .option("--show-ignored", "config ignore に一致するパターンも表示する")
     .option("--profile <name>", "AWS profile")
     .option("--region <region>", "AWS region")
