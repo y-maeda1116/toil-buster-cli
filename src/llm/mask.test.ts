@@ -11,6 +11,9 @@ describe("maskSecrets", () => {
     ],
     ["短い payload の JWT", "t eyJhbGciOiJIUzI1NiJ9.e.sig invalid", "eyJhbGciOiJIUzI1NiJ9"],
     ["短い Basic 認証", "Authorization: Basic dTpw", "dTpw"],
+    ["英字だけの Basic 認証", "Authorization: Basic dXNlcmFi", "dXNlcmFi"],
+    ["小文字のみ 8 文字以上の Basic 値", "authorization: basic abcdefghij", "abcdefghij"],
+    ["スキーム名の大文字小文字違い", "Authorization: BaSiC abcdefghij", "abcdefghij"],
     ["Bearer トークン", "Authorization: Bearer abcdef1234567890XYZ", "abcdef1234567890XYZ"],
     ["メールアドレス", "user taro.yamada+x@example.co.jp not found", "taro.yamada"],
     ["URL クエリのトークン", "GET /cb?code=1&access_token=s3cr3tvalue&x=2", "s3cr3tvalue"],
@@ -30,7 +33,8 @@ describe("maskSecrets", () => {
     expect(maskSecrets(s)).toBe(s);
   });
 
-  it.each(["Basic usage of the API", "see basic settings", "Basic Authentication is disabled"])(
+  // 8 文字以上の単語 (例: "Basic Authentication") は漏えい防止を優先して置換されうる
+  it.each(["Basic usage of the API", "a basic setup", "Basic auth is disabled"])(
     "普通の文章 %j は Basic としてマスキングしない",
     (s) => {
       expect(maskSecrets(s)).toBe(s);

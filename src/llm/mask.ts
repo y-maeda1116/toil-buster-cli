@@ -11,10 +11,13 @@ const RULES: readonly RegExp[] = [
   /\b(?:AKIA|ASIA|AGPA|AIDA|AROA|ANPA|ANVA|AIPA)[A-Z0-9]{16}\b/g,
   // Authorization ヘッダ等の Bearer トークン
   /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi,
-  // Basic 認証 (base64 の "user:pass" は短くなりうるため 4 文字以上)。
-  // 「Basic usage」のような普通の文章を誤検知しないよう、数字・+/=・小文字→大文字の並びを含む値だけを対象にする
-  // (大文字小文字を区別するためフラグ i は付けない)。
-  /\b(?:[Bb]asic|BASIC)\s+(?=[A-Za-z0-9._~+/-]*(?:[0-9+/=]|[a-z][A-Z]))[A-Za-z0-9._~+/-]{4,}={0,2}/g,
+  // Basic 認証。スキーム名は大文字小文字を問わない。
+  // 8 文字以上の値は Bearer と同じく無条件に置換する (誤検知より漏えい防止を優先)。
+  /\bBasic\s+[A-Za-z0-9._~+/=-]{8,}/gi,
+  // 4〜7 文字の短い値 (base64 の "u:p" など) は、「Basic usage」のような普通の文章と区別するため
+  // 数字・+/=・小文字→大文字の並びを含むものだけを置換する。
+  // 大文字小文字の並びを判定するためフラグ i は使わず、スキーム名側で大文字小文字を吸収する。
+  /\b[Bb][Aa][Ss][Ii][Cc]\s+(?=[A-Za-z0-9._~+/-]{0,6}(?:[0-9+/=]|[a-z][A-Z]))[A-Za-z0-9._~+/-]{4,7}={0,2}(?![A-Za-z0-9._~+/=-])/g,
   // URL クエリ内のトークン類 (値のみ置換)
   /(?<=[?&](?:access_token|id_token|refresh_token|token|api_key|apikey|key|secret|password|passwd|signature|sig|X-Amz-Signature|X-Amz-Security-Token)=)[^&\s"'#]+/gi,
   // メールアドレス (長い入力での二次的な走査コストを避けるため RFC の上限で長さを制限)
