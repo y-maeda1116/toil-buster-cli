@@ -9,6 +9,8 @@ describe("maskSecrets", () => {
       "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NSJ9.abc_DEF-123 invalid",
       "eyJhbGciOiJIUzI1NiJ9",
     ],
+    ["短い payload の JWT", "t eyJhbGciOiJIUzI1NiJ9.e.sig invalid", "eyJhbGciOiJIUzI1NiJ9"],
+    ["短い Basic 認証", "Authorization: Basic dTpw", "dTpw"],
     ["Bearer トークン", "Authorization: Bearer abcdef1234567890XYZ", "abcdef1234567890XYZ"],
     ["メールアドレス", "user taro.yamada+x@example.co.jp not found", "taro.yamada"],
     ["URL クエリのトークン", "GET /cb?code=1&access_token=s3cr3tvalue&x=2", "s3cr3tvalue"],
@@ -27,6 +29,13 @@ describe("maskSecrets", () => {
     const s = "Connection reset by peer after <NUM> ms";
     expect(maskSecrets(s)).toBe(s);
   });
+
+  it.each(["Basic usage of the API", "see basic settings", "Basic Authentication is disabled"])(
+    "普通の文章 %j は Basic としてマスキングしない",
+    (s) => {
+      expect(maskSecrets(s)).toBe(s);
+    }
+  );
 
   it("クエリの他のパラメータは残す", () => {
     expect(maskSecrets("/cb?code=1&token=abc&x=2")).toBe(`/cb?code=1&token=${MASK}&x=2`);
@@ -48,6 +57,21 @@ describe("maskSnapshot", () => {
     expect(json).not.toContain("a@b.com");
     expect(json).toContain('"count":2');
     expect(json).toContain('"logGroup":"g"');
+  });
+
+  it("Date は ISO 文字列にして消さない", () => {
+    const from = new Date("2026-12-01T00:00:00.000Z");
+    const out = maskSnapshot({ timeWindow: { from, to: from }, firstSeen: from }) as {
+      timeWindow: { from: string; to: string };
+      firstSeen: string;
+    };
+    expect(out.timeWindow.from).toBe("2026-12-01T00:00:00.000Z");
+    expect(out.timeWindow.to).toBe("2026-12-01T00:00:00.000Z");
+    expect(out.firstSeen).toBe("2026-12-01T00:00:00.000Z");
+  });
+
+  it("不正な Date は null にする", () => {
+    expect(maskSnapshot({ at: new Date("x") })).toEqual({ at: null });
   });
 
   it("dropSample で sample キーを送らない", () => {

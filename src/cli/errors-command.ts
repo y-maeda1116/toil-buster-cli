@@ -249,7 +249,10 @@ async function execute(
       if (o.ai !== undefined && o.ai) {
         // 集計スナップショット (正規化済みパターン・件数・サンプル) を LLM へ渡して要約。
         // 送信内容は --help に明記しており、生ログそのものは送らない。
-        const summarizer = deps.aiFactory?.() as AiSummarizer;
+        if (deps.aiFactory === undefined) {
+          throw new Error("--ai 用の AiSummarizer が構成されていません");
+        }
+        const summarizer = deps.aiFactory();
         // 送信前に機密らしき文字列をマスキングし、--ai-no-sample ならサンプル行自体を除く。
         const snapshot = reportResults.map((r) =>
           maskSnapshot(toJsonValue(r, top), { dropSample: o.aiNoSample === true })
