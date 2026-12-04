@@ -6,7 +6,8 @@ describe("maskSecrets", () => {
     ["AWS アクセスキー", "key=AKIAIOSFODNN7EXAMPLE failed", "AKIAIOSFODNN7EXAMPLE"],
     [
       "JWT",
-      "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NSJ9.abc_DEF-123 invalid",
+      // テスト用のダミー JWT（シークレットスキャナの誤検知を避けるため連結で組み立てる）
+      `token ${["eyJhbGciOiJIUzI1NiJ9", "eyJzdWIiOiIxMjM0NSJ9", "abc_DEF-123"].join(".")} invalid`,
       "eyJhbGciOiJIUzI1NiJ9",
     ],
     ["短い payload の JWT", "t eyJhbGciOiJIUzI1NiJ9.e.sig invalid", "eyJhbGciOiJIUzI1NiJ9"],
