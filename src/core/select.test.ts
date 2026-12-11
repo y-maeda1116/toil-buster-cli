@@ -76,4 +76,16 @@ describe("select state machine", () => {
     expect(state.filtered).toEqual(["/aws/lambda/prod-batch"]);
     expect(state.selectedIndex).toBe(0);
   });
+
+  it("0 件の後に Backspace で候補が戻ると、先頭を選んで Enter で確定できる", () => {
+    let state = createSelectState(CHOICES);
+    state = handleKey(state, "z").state;
+    expect(state.filtered).toEqual([]);
+    state = handleKey(state, "backspace").state;
+    expect(state.filtered).toEqual(CHOICES);
+    expect(state.selectedIndex).toBe(0);
+    const result = handleKey(state, "enter");
+    expect(result.action).toBe("accept");
+    expect(result.value).toBe(CHOICES[0]);
+  });
 });
