@@ -1,0 +1,2 @@
+# テスト用のダミー JWT（src/llm/mask.test.ts のマスキング検証用。実在の認証情報ではない）
+dcee2b33084a0b8b6377c86375d1d5ba898fb0af:src/llm/mask.test.ts:jwt:9

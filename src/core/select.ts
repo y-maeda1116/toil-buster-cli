@@ -20,6 +20,13 @@ export interface SelectResult {
   readonly value?: string;
 }
 
+/**
+ * 選択位置を 0 〜 len - 1 に収める（候補が 0 件なら 0）。
+ * 0 件のときに -1 にすると、Backspace で候補が戻っても -1 のままで、Enter が効かなくなる。
+ */
+const clampIndex = (index: number, len: number): number =>
+  len === 0 ? 0 : Math.min(Math.max(index, 0), len - 1);
+
 const filterChoices = (choices: readonly string[], query: string): readonly string[] => {
   const q = query.toLowerCase();
   return choices.filter((c) => c.toLowerCase().includes(q));
@@ -45,11 +52,16 @@ export function handleKey(state: SelectState, key: SelectKey): SelectResult {
       return {
         state: {
           ...state,
-          selectedIndex: Math.min(state.selectedIndex + 1, state.filtered.length - 1),
+          selectedIndex: clampIndex(state.selectedIndex + 1, state.filtered.length),
         },
       };
     case "up":
-      return { state: { ...state, selectedIndex: Math.max(state.selectedIndex - 1, 0) } };
+      return {
+        state: {
+          ...state,
+          selectedIndex: clampIndex(state.selectedIndex - 1, state.filtered.length),
+        },
+      };
     case "backspace": {
       const query = state.query.slice(0, -1);
       const filtered = filterChoices(state.choices, query);
@@ -58,7 +70,7 @@ export function handleKey(state: SelectState, key: SelectKey): SelectResult {
           ...state,
           query,
           filtered,
-          selectedIndex: Math.min(state.selectedIndex, filtered.length - 1),
+          selectedIndex: clampIndex(state.selectedIndex, filtered.length),
         },
       };
     }
@@ -71,7 +83,7 @@ export function handleKey(state: SelectState, key: SelectKey): SelectResult {
           ...state,
           query,
           filtered,
-          selectedIndex: Math.min(state.selectedIndex, filtered.length - 1),
+          selectedIndex: clampIndex(state.selectedIndex, filtered.length),
         },
       };
     }

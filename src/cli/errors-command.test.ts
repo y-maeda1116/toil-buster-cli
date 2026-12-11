@@ -795,6 +795,47 @@ describe("runErrorsCommand: --ai (LLM 要約)", () => {
     expect(io.out.join("")).toContain("timeout パターンが優勢です。");
   });
 
+  it("--ai は送信前にサンプル行・パターンの機密情報をマスキングする", async () => {
+    const secretResult: FetchResult = {
+      events: [
+        {
+          timestamp: new Date("2026-01-01T00:00:00Z"),
+          message: "ERROR login failed for taro@example.com Bearer abcdef1234567890XYZ",
+        },
+      ],
+      truncated: false,
+    } as FetchResult;
+    const fetch = vi.fn<(q: LogQuery) => Promise<FetchResult>>().mockResolvedValue(secretResult);
+    const deps = makeAiDeps(makeDeps({ fetch }));
+    const code = await runErrorsCommand(["errors", "g", "--ai"], makeIo(), deps);
+    expect(code).toBe(0);
+    const sent = JSON.stringify(deps.summarize.mock.calls[0]![0]);
+    expect(sent).not.toContain("taro@example.com");
+    expect(sent).not.toContain("abcdef1234567890XYZ");
+    expect(sent).toContain("***MASKED***");
+    expect(sent).toContain('"sample"');
+  });
+
+  it("--ai-no-sample で sample を送信しない", async () => {
+    const fetch = vi.fn<(q: LogQuery) => Promise<FetchResult>>().mockResolvedValue(okResult);
+    const deps = makeAiDeps(makeDeps({ fetch }));
+    const code = await runErrorsCommand(["errors", "g", "--ai", "--ai-no-sample"], makeIo(), deps);
+    expect(code).toBe(0);
+    expect(JSON.stringify(deps.summarize.mock.calls[0]![0])).not.toContain('"sample"');
+  });
+
+  it("--ai-no-sample 単独は exit 1", async () => {
+    const fetch = vi.fn<(q: LogQuery) => Promise<FetchResult>>().mockResolvedValue(okResult);
+    const io = makeIo();
+    const code = await runErrorsCommand(
+      ["errors", "g", "--ai-no-sample"],
+      io,
+      makeAiDeps(makeDeps({ fetch }))
+    );
+    expect(code).toBe(1);
+    expect(io.err.join("")).toContain("--ai-no-sample");
+  });
+
   it("--ai と --format json の併用は exit 1", async () => {
     const fetch = vi.fn<(q: LogQuery) => Promise<FetchResult>>().mockResolvedValue(okResult);
     const io = makeIo();

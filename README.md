@@ -5,8 +5,15 @@ Toil Buster CLI (`tb`) — SRE 向け CloudWatch Logs エラー抽出・統計�
 
 ## インストール
 
+本パッケージは npm レジストリには公開していません。リポジトリを clone してビルドし、ローカルにリンクして使います（Node.js 24 以上が必要です）。
+
 ```bash
-npm install -g toil-buster-cli
+git clone https://github.com/y-maeda1116/toil-buster-cli.git
+cd toil-buster-cli
+npm ci
+npm run build
+npm link
+tb --version
 ```
 
 ## 使い方
@@ -172,7 +179,9 @@ FetchLogEvents より大量のログを効率よく集計したいときに使�
 Anthropic API に送信し、日本語の要約を本文出力の後に追記します。
 
 - API キーは環境変数のみ: `ANTHROPIC_API_KEY`（モデルは `TB_AI_MODEL` で変更可、既定 `claude-sonnet-5-5`）
-- **送信データは集計スナップショットのみ**（パターン・件数・サンプル）。生ログ全体は送信しません
+- **送信データは集計スナップショットのみ**（正規化済みパターン・件数・時間窓・サンプル行）。生ログ全体は送信しませんが、サンプル行は生ログの1行です
+- 送信前に、次の文字列を `***MASKED***` へ置換します: AWS アクセスキー ID / JWT / `Bearer`・`Basic` トークン / 秘密鍵ブロック / メールアドレス / URL クエリ内のトークン類（`token`・`access_token`・`api_key`・`password` など）。正規表現による検出のため、上記以外の形式の機密や個人情報は取り除けません
+- `--ai-no-sample` を併用すると、サンプル行を送信しません（パターン・件数・時間窓のみ）
 - `--format json` / `--live` とは併用できません（それぞれ機械処理用・監視ループ用のため）
 - 要約は画面表示のみで、`--save` のレポートファイルには含まれません
 
