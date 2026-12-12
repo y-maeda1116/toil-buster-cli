@@ -33,8 +33,10 @@ export class InsightsProvider implements InsightsClient {
     const output = (await this.sender(
       new StartQueryCommand({
         logGroupNames: [...spec.logGroups],
-        startTime: spec.start.getTime(),
-        endTime: spec.end.getTime(),
+        // StartQuery の startTime / endTime はエポック秒 (FilterLogEvents のミリ秒とは違う)。
+        // どちらも境界を含むので、窓を取りこぼさないよう開始は切り捨て、終了は切り上げる。
+        startTime: Math.floor(spec.start.getTime() / 1000),
+        endTime: Math.ceil(spec.end.getTime() / 1000),
         queryString: spec.queryString,
         limit: spec.limit,
       }) as never
