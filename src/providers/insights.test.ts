@@ -20,9 +20,25 @@ describe("InsightsProvider", () => {
     expect(send.mock.calls[0]![0].input).toMatchObject({
       logGroupNames: ["/a", "/b"],
       queryString: "stats count()",
-      startTime: start.getTime(),
-      endTime: end.getTime(),
+      startTime: start.getTime() / 1000,
+      endTime: end.getTime() / 1000,
       limit: 1000,
+    });
+  });
+
+  it("startQuery の時間窓はエポック秒で渡す (端数の開始は切り捨て、終了は切り上げ)", async () => {
+    const send = vi.fn<Send>().mockResolvedValue({ queryId: "q-1" });
+    const provider = new InsightsProvider(send);
+    await provider.startQuery({
+      logGroups: ["/a"],
+      start: new Date("2026-10-03T09:00:00.500Z"),
+      end: new Date("2026-10-03T10:00:00.500Z"),
+      queryString: "stats count()",
+      limit: 1000,
+    });
+    expect(send.mock.calls[0]![0].input).toMatchObject({
+      startTime: Date.parse("2026-10-03T09:00:00Z") / 1000,
+      endTime: Date.parse("2026-10-03T10:00:01Z") / 1000,
     });
   });
 
