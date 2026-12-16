@@ -1,12 +1,17 @@
-# Node.js
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
 # Build output
+bin/
+build/
 dist/
+/tb
+*.exe
+
+# Test coverage
+coverage/
+coverage*.out
+coverage.html
+
+# rapid (PBT) の失敗再現ファイル
+testdata/rapid/
 
 # Environment
 .env
@@ -27,11 +32,8 @@ desktop.ini
 *.swo
 *~
 
-# Coverage
-coverage/
-
-# Vitest (attachments / reports)
-.vitest/
+# 旧版 (TypeScript) のローカルの依存
+node_modules/
 
 # Serena MCP (プロジェクトごとに再生成されるローカル設定)
 .serena/

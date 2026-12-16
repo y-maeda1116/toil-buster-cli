@@ -5,15 +5,34 @@ Toil Buster CLI (`tb`) — SRE 向け CloudWatch Logs エラー抽出・統計�
 
 ## インストール
 
-本パッケージは npm レジストリには公開していません。リポジトリを clone してビルドし、ローカルにリンクして使います（Node.js 24 以上が必要です）。
+実行ファイル 1 つで動きます（Node.js などのランタイムは不要です）。
+[Releases](https://github.com/y-maeda1116/toil-buster-cli/releases) から OS に合ったアーカイブを取得し、中の `tb`（Windows は `tb.exe`）を PATH の通ったディレクトリに置いてください。
+
+| OS | ファイル |
+| --- | --- |
+| Linux (x86_64) | `tb_<version>_linux_amd64.tar.gz` |
+| Linux (ARM64) | `tb_<version>_linux_arm64.tar.gz` |
+| macOS (Apple Silicon) | `tb_<version>_darwin_arm64.tar.gz` |
+| macOS (Intel) | `tb_<version>_darwin_amd64.tar.gz` |
+| Windows (x86_64) | `tb_<version>_windows_amd64.zip` |
 
 ```bash
-git clone https://github.com/y-maeda1116/toil-buster-cli.git
-cd toil-buster-cli
-npm ci
-npm run build
-npm link
+# 例: Linux (x86_64)。VERSION は Releases の版番号 (先頭の v は付けない)
+VERSION=0.2.0
+curl -fsSLO "https://github.com/y-maeda1116/toil-buster-cli/releases/download/v${VERSION}/tb_${VERSION}_linux_amd64.tar.gz"
+curl -fsSLO "https://github.com/y-maeda1116/toil-buster-cli/releases/download/v${VERSION}/checksums.txt"
+sha256sum --ignore-missing -c checksums.txt
+tar -xzf "tb_${VERSION}_linux_amd64.tar.gz"
+install -m 755 "tb_${VERSION}_linux_amd64/tb" ~/.local/bin/tb
 tb --version
+```
+
+macOS で「開発元を確認できない」と表示された場合は、`xattr -d com.apple.quarantine ./tb` で隔離属性を外してください。
+
+Go 1.27 以上があれば、ソースから入れることもできます。
+
+```bash
+go install github.com/y-maeda1116/toil-buster-cli/cmd/tb@latest
 ```
 
 ## 使い方
@@ -103,7 +122,8 @@ CI やスクリプトなど非対話環境では省略時にエラーになる�
 
 - **`tb tail <group>`**: 直近の生ログを時系列昇順で表示（`--last` 遡る窓、`--lines` 最大行数。上限 10000）
 - **`tb show <group> --pattern <regex>`**: 正規表現に一致した行と前後の文脈を表示
-  （`--context` 文脈行数、マッチ行には `*` を付ける。複数マッチの文脈が重なる場合は 1 つの区間にマージ）
+  （`--context` 文脈行数、マッチ行には `*` を付ける。複数マッチの文脈が重なる場合は 1 つの区間にマージ）。
+  正規表現は Go の構文（RE2）で、先読み・後読みは使えません
 
 どちらも `errors` と同じロググループ指定（エイリアス / 完全名 / 末尾ワイルドカード）が使え、
 時刻は UTC ISO 8601 で出力します。
@@ -165,7 +185,7 @@ FetchLogEvents より大量のログを効率よく集計したいときに使�
 `ignore` に登録したパターンはデフォルトで集計から除外され、出力の `ignored: N` に除外件数だけが表示されます。
 除外するかどうかは正規化済みパターンに対して判定します:
 
-- `/.../` 形式 → 正規表現（部分一致）。例: `/Connection reset by peer/`
+- `/.../` 形式 → 正規表現（部分一致、Go の構文 RE2）。例: `/Connection reset by peer/`
 - それ以外 → 完全一致。例: `NoSuchElementException`
 
 `--show-ignored` を付けると除外パターンも含めて表示し、既知ノイズを確認できます。
@@ -196,20 +216,30 @@ Datadog Log Management から取得します。
   （Datadog クエリ構文の自由文として service 条件と AND 結合されます）
 - `tb tail` / `tb show` も `--provider datadog` で動作します（`tb insights` は CloudWatch Logs Insights 専用）
 
+### 終了コード
+
+| コード | 意味 |
+| --- | --- |
+| 0 | 正常 |
+| 1 | コマンドエラー（オプション不正・取得失敗など） |
+| 2 | `--fail-over` の閾値超過 |
+| 130 | Ctrl+C で中断 |
+
+表（`--format table`）の色付けは端末に出力するときだけ行います。パイプやファイルへの出力、`NO_COLOR` 環境変数があるときは色を付けません。
+
 ## 開発
 
+Go 1.27 以上が必要です。
+
 ```bash
-npm install
-npm test        # vitest
-npm run lint    # eslint (+ eslint-plugin-security)
-npm run typecheck  # tsc (TypeScript 7系)
-npm run build   # tsup → dist/index.js
+make test        # go test (PBT は rapid で 1 性質あたり 500 回)
+make lint        # golangci-lint (gosec など。設定は .golangci.yml)
+make vulncheck   # govulncheck
+make build       # bin/tb
+make build-all   # 配布対象の全 OS 向け (bin/<os>-<arch>/)
 ```
 
-> **Note:** TypeScript 7 は `typescript-eslint`・`tsup` が依存する JavaScript コンパイラ API をまだ提供していません。
-> [upstream の side-by-side 構成](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6-0)に従い、
-> `@typescript/native` を `typescript@7` のエイリアス（`tsc` を提供）、`typescript` を `@typescript/typescript6` のエイリアスとし、
-> `typescript` API を読み込むツールにはサポート対象の 6.x API を渡しています。
+リリースは `v` で始まるタグ（例: `v0.2.0`）を push すると、`.github/workflows/release.yml` が各 OS 向けの実行ファイルを作って Releases に添付します。
 
 ## ライセンス
 

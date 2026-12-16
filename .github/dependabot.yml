@@ -10,7 +10,7 @@ updates:
       - "dependencies"
       - "automated"
 
-  - package-ecosystem: "npm"
+  - package-ecosystem: "gomod"
     directory: "/"
     schedule:
       interval: "daily"
