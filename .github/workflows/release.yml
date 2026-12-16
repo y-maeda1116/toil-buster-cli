@@ -1,0 +1,82 @@
+name: Release
+
+# v で始まるタグ (例: v0.2.0) を push すると、各 OS 向けの実行ファイルを作って
+# GitHub Releases に添付する。cgo を使わないので Linux 上でクロスコンパイルする。
+# 配布物には、そのときの最新パッチの Go を使う (標準ライブラリの修正を取り込むため)。
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "リリースするタグ (例: v0.2.0)。既存のタグを指定する"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    permissions:
+      # GitHub Releases の作成と添付のため
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build archives
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          case "$TAG" in v[0-9]*) ;; *) echo "::error::タグは v で始まる版番号にしてください: $TAG"; exit 1 ;; esac
+          version="${TAG#v}"
+          mkdir -p dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
+            goos="${target%/*}"
+            goarch="${target#*/}"
+            name="tb_${version}_${goos}_${goarch}"
+            ext=""
+            if [ "$goos" = "windows" ]; then ext=".exe"; fi
+            mkdir -p "build/$name"
+            GOOS="$goos" GOARCH="$goarch" go build -trimpath \
+              -ldflags "-s -w -X github.com/y-maeda1116/toil-buster-cli/internal/version.Version=${version}" \
+              -o "build/$name/tb${ext}" ./cmd/tb
+            cp README.md LICENSE "build/$name/"
+            if [ "$goos" = "windows" ]; then
+              (cd build && zip -qr "../dist/${name}.zip" "$name")
+            else
+              tar -C build -czf "dist/${name}.tar.gz" "$name"
+            fi
+          done
+          (cd dist && sha256sum -- * > checksums.txt)
+          ls -l dist
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" dist/* --verify-tag --generate-notes --title "$TAG" --repo "$GITHUB_REPOSITORY"
+          fi

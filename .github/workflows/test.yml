@@ -1,0 +1,47 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Check formatting
+        run: |
+          unformatted="$(gofmt -l cmd internal)"
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt されていないファイルがあります: $unformatted"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
+      # PBT (rapid) は 1 性質あたり 500 回。旧版 (fast-check) と同じ回数。
+      - name: Test
+        run: go test -race -coverprofile=coverage.out ./...
+
+      # 旧版 (vitest) と同じく、カバレッジ 80% を下回ったら失敗にする (main パッケージは E2E で確かめる)。
+      - name: Coverage threshold (80%)
+        run: |
+          go test -coverprofile=coverage-internal.out ./internal/... > /dev/null
+          total="$(go tool cover -func=coverage-internal.out | awk '/^total:/ { sub("%", "", $3); print $3 }')"
+          echo "coverage: ${total}%"
+          awk -v t="$total" 'BEGIN { exit (t + 0 >= 80) ? 0 : 1 }' || { echo "::error::カバレッジが 80% 未満です (${total}%)"; exit 1; }
