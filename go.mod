@@ -9,7 +9,7 @@ require (
 	github.com/aws/smithy-go v1.31.0
 	github.com/mattn/go-runewidth v0.0.33
 	github.com/spf13/cobra v1.10.2
-	github.com/spf13/pflag v1.0.9
+	github.com/spf13/pflag v1.1.0
 	golang.org/x/term v0.49.0
 	pgregory.net/rapid v1.3.0
 )
