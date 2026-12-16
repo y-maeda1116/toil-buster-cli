@@ -54,6 +54,7 @@ func Percent(count, total int) string {
 // truncatePattern は 80 文字を超えるパターンを切り詰めて … を付ける。
 // 文字数は JavaScript の String#length と同じく UTF-16 のコード単位で数える。
 func truncatePattern(pattern string) string {
+	pattern = SanitizeTerminal(pattern)
 	if utf16Len(pattern) <= patternMax {
 		return pattern
 	}

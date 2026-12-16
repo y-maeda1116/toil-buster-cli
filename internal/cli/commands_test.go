@@ -10,6 +10,7 @@ import (
 
 	"github.com/y-maeda1116/toil-buster-cli/internal/core"
 	"github.com/y-maeda1116/toil-buster-cli/internal/provider"
+	"github.com/y-maeda1116/toil-buster-cli/internal/render"
 )
 
 func TestTail(t *testing.T) {
@@ -257,5 +258,27 @@ func TestLiveLoop(t *testing.T) {
 	}
 	if err := LiveLoop(ctx, time.Second, nil, func() (bool, error) { return false, errBoom }, sleep, clear); err != errBoom {
 		t.Fatalf("tick のエラーは伝播: %v", err)
+	}
+}
+
+func TestOutputEscapesControlChars(t *testing.T) {
+	evil := "pwn \x1b]0;title\x07 \x1b[2J"
+	res := events("2026-10-03T09:58:00Z", evil)
+	for _, args := range [][]string{{"tail", "g"}, {"show", "g", "--pattern", "pwn"}, {"errors", "g"}} {
+		r := newHarness(t, &fakeProvider{results: []provider.FetchResult{res}}).run(args...)
+		expectCode(t, r, 0)
+		if strings.ContainsAny(r.stdout, "\x1b\x07") {
+			t.Errorf("%v に制御文字が残った: %q", args, r.stdout)
+		}
+	}
+	c := &fakeInsights{statuses: []string{"Complete"}, rows: []provider.InsightsRow{row("msg\x1b", evil)}}
+	h, _ := insightsHarness(t, c)
+	r := h.run("insights", "g")
+	if strings.ContainsAny(r.stdout, "\x1b\x07") || !strings.Contains(r.stdout, `\x1b]0;title`) {
+		t.Errorf("insights の表: %q", r.stdout)
+	}
+	out := renderSelect(core.NewSelectState([]string{"/g\x1b[31m"}), render.Style{})
+	if strings.Contains(out, "\x1b[31m") {
+		t.Errorf("選択 UI: %q", out)
 	}
 }

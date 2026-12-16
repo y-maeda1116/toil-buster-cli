@@ -134,7 +134,7 @@ func executeTail(ctx context.Context, group *string, o tailOptions, out IO, deps
 			return err
 		}
 		if len(groups) > 1 {
-			_, _ = io.WriteString(out.Stdout, "=== "+logGroup+" ===\n")
+			_, _ = io.WriteString(out.Stdout, "=== "+render.SanitizeTerminal(logGroup)+" ===\n")
 		}
 		if len(events) == 0 {
 			_, _ = io.WriteString(out.Stdout, "該当時間帯にログは見つかりませんでした\n")
@@ -143,7 +143,7 @@ func executeTail(ctx context.Context, group *string, o tailOptions, out IO, deps
 		sorted := sortByTime(events)
 		// 生ログは調査の起点になるため UTC ISO で出す (タイムゾーンの読み違いを防ぐ)。
 		for _, e := range sorted[max(0, len(sorted)-lines):] {
-			_, _ = io.WriteString(out.Stdout, render.ISOMillis(e.Timestamp)+" "+e.Message+"\n")
+			_, _ = io.WriteString(out.Stdout, render.ISOMillis(e.Timestamp)+" "+render.SanitizeTerminal(e.Message)+"\n")
 		}
 	}
 	return nil

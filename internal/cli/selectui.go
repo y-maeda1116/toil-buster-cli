@@ -78,12 +78,12 @@ func renderSelect(state core.SelectState, style render.Style) string {
 	half := maxVisible / 2
 	start := max(0, min(state.SelectedIndex-half, max(len(state.Filtered)-maxVisible, 0)))
 	end := min(start+maxVisible, len(state.Filtered))
-	lines := []string{selectHeader, "> " + state.Query}
+	lines := []string{selectHeader, "> " + render.SanitizeTerminal(state.Query)}
 	for i, choice := range state.Filtered[start:end] {
 		if start+i == state.SelectedIndex {
-			lines = append(lines, style.Bold("> "+choice))
+			lines = append(lines, style.Bold("> "+render.SanitizeTerminal(choice)))
 		} else {
-			lines = append(lines, "  "+choice)
+			lines = append(lines, "  "+render.SanitizeTerminal(choice))
 		}
 	}
 	for i := range lines {

@@ -100,7 +100,7 @@ func executeShow(ctx context.Context, group *string, o showOptions, out IO, deps
 			return err
 		}
 		if len(groups) > 1 {
-			_, _ = io.WriteString(out.Stdout, "=== "+logGroup+" ===\n")
+			_, _ = io.WriteString(out.Stdout, "=== "+render.SanitizeTerminal(logGroup)+" ===\n")
 		}
 		sorted := sortByTime(res.Events)
 		var matches []int
@@ -119,7 +119,7 @@ func executeShow(ctx context.Context, group *string, o showOptions, out IO, deps
 			if line.Matched {
 				mark = "*"
 			}
-			_, _ = io.WriteString(out.Stdout, render.ISOMillis(line.Event.Timestamp)+" "+mark+" "+line.Event.Message+"\n")
+			_, _ = io.WriteString(out.Stdout, render.ISOMillis(line.Event.Timestamp)+" "+mark+" "+render.SanitizeTerminal(line.Event.Message)+"\n")
 		}
 	}
 	return nil

@@ -40,7 +40,7 @@ func Markdown(r core.SummaryResult, top int) string {
 		events += "（ignored: " + strconv.Itoa(*r.IgnoredEvents) + "）"
 	}
 	lines := []string{
-		"# Log Summary: " + r.LogGroup,
+		"# Log Summary: " + SanitizeTerminal(r.LogGroup),
 		"",
 		"- 期間: " + FormatWindow(r.TimeWindow),
 		events,

@@ -68,7 +68,7 @@ func Table(style Style, r core.SummaryResult, top int) string {
 	if r.IgnoredEvents != nil {
 		header += " (ignored: " + strconv.Itoa(*r.IgnoredEvents) + ")"
 	}
-	lines := []string{style.Bold("Log Group: " + r.LogGroup), header}
+	lines := []string{style.Bold("Log Group: " + SanitizeTerminal(r.LogGroup)), header}
 	if r.Truncated {
 		lines = append(lines, style.Yellow("⚠ --limit に達したため結果を打ち切りました"))
 	}

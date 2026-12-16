@@ -110,10 +110,14 @@ func renderInsightsTable(style render.Style, rows []provider.InsightsRow) string
 	for i, r := range rows {
 		cells[i] = make([]string, len(columns))
 		for j, c := range columns {
-			cells[i][j] = r.Values[c]
+			cells[i][j] = render.SanitizeTerminal(r.Values[c])
 		}
 	}
-	return render.BoxTable(style, columns, cells) + "\n"
+	head := make([]string, len(columns))
+	for i, c := range columns {
+		head[i] = render.SanitizeTerminal(c)
+	}
+	return render.BoxTable(style, head, cells) + "\n"
 }
 
 func runInsights(ctx context.Context, group *string, o insightsOptions, out IO, deps Deps) int {
