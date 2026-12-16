@@ -1,2 +1,4 @@
 # テスト用のダミー JWT（src/llm/mask.test.ts のマスキング検証用。実在の認証情報ではない）
 dcee2b33084a0b8b6377c86375d1d5ba898fb0af:src/llm/mask.test.ts:jwt:9
+# テスト用のダミー秘密鍵（internal/llm/mask_test.go のマスキング検証用。本文は "MIIEabc" だけで実在の鍵ではない。以降のコミットでは文字列を分けて書いている）
+557c9dfc074daf5167a66ea5b3c488b5d6c80c9f:internal/llm/mask_test.go:private-key:23

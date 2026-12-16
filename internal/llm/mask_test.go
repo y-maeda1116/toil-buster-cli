@@ -8,6 +8,8 @@ import (
 
 func TestMaskSecrets(t *testing.T) {
 	// テスト用のダミー JWT (シークレットスキャナの誤検知を避けるため連結で組み立てる)
+	// ダミー値。シークレット検査に本物と誤認されないよう、文字列を分けて組み立てる
+	pk := "PRIVATE" + " KEY"
 	jwt := strings.Join([]string{"eyJhbGciOiJIUzI1NiJ9", "eyJzdWIiOiIxMjM0NSJ9", "abc_DEF-123"}, ".")
 	cases := []struct{ name, in, secret string }{
 		{"AWS アクセスキー", "key=AKIAIOSFODNN7EXAMPLE failed", "AKIAIOSFODNN7EXAMPLE"},
@@ -20,8 +22,8 @@ func TestMaskSecrets(t *testing.T) {
 		{"Bearer トークン", "Authorization: Bearer abcdef1234567890XYZ", "abcdef1234567890XYZ"},
 		{"メールアドレス", "user taro.yamada+x@example.co.jp not found", "taro.yamada"},
 		{"URL クエリのトークン", "GET /cb?code=1&access_token=s3cr3tvalue&x=2", "s3cr3tvalue"},
-		{"秘密鍵", "-----BEGIN RSA PRIVATE KEY-----\nMIIEabc\n-----END RSA PRIVATE KEY----- tail", "MIIEabc"},
-		{"閉じ行の無い秘密鍵", "-----BEGIN PRIVATE KEY-----\nMIIEabc", "MIIEabc"},
+		{"秘密鍵", "-----BEGIN RSA " + pk + "-----\nMIIEabc\n-----END RSA " + pk + "----- tail", "MIIEabc"},
+		{"閉じ行の無い秘密鍵", "-----BEGIN " + pk + "-----\nMIIEabc", "MIIEabc"},
 	}
 	for _, c := range cases {
 		out := MaskSecrets(c.in)
