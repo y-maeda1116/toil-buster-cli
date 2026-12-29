@@ -9,6 +9,13 @@ updates:
     labels:
       - "dependencies"
       - "automated"
+    # 同時に届く更新を 1 つの PR にまとめる。別々だと、自動マージどうしが重なって止まる。
+    # major は人が見るため、まとめずに 1 つずつの PR にする
+    groups:
+      security-base:
+        patterns:
+          - "y-maeda1116/security-base/*"
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: "gomod"
     directory: "/"
@@ -17,3 +24,9 @@ updates:
     labels:
       - "dependencies"
       - "automated"
+    # AWS のモジュールは go.mod の隣り合う行を変えるため、別々の PR だと 1 つマージするたびに競合する
+    groups:
+      aws-sdk:
+        patterns:
+          - "github.com/aws/*"
+        update-types: ["minor", "patch"]
