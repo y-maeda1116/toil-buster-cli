@@ -17,4 +17,4 @@ jobs:
   # (security-base の共通設定 configs/.golangci.yml に、このリポジトリの例外を足したもの)。
   go-security:
     name: Go Security
-    uses: y-maeda1116/security-base/.github/workflows/reusable-go-security.yml@da113125ba5245b5a18bf5d0d130beec6ab43749 # v1.2.0
+    uses: y-maeda1116/security-base/.github/workflows/reusable-go-security.yml@1009b9b67db8f964264711dc619af3c2d81975bb # v1.2.1
